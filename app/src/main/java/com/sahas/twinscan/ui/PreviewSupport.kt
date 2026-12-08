@@ -71,14 +71,14 @@ internal object PreviewData {
 
     private val groups = listOf(
         DuplicateGroup(
-            hash = "a", size = 48_500_000,
+            key = "a",
             items = listOf(
                 item(1, "DCIM/Camera", "VID_20260612_181204.mp4", 48_500_000, video = true),
                 item(2, "Download", "VID_20260612_181204 (1).mp4", 48_500_000, video = true),
             ),
         ),
         DuplicateGroup(
-            hash = "b", size = 3_400_000,
+            key = "b",
             items = listOf(
                 item(3, "DCIM/Camera", "IMG_20260501_101500.jpg", 3_400_000),
                 item(4, "Pictures/WhatsApp Images", "IMG-20260501-WA0003.jpg", 3_400_000),

@@ -37,6 +37,8 @@ data class UiState(
     val includeSubfolders: Boolean = true,
     val scanImages: Boolean = true,
     val scanVideos: Boolean = true,
+    /** Also look for copies that were rotated or mirrored. */
+    val matchTransformed: Boolean = true,
     /** Number of files the current selection would scan. */
     val matchCount: Int = 0,
 
@@ -64,6 +66,7 @@ interface PickerActions {
     fun setIncludeSubfolders(include: Boolean) {}
     fun setScanImages(enabled: Boolean) {}
     fun setScanVideos(enabled: Boolean) {}
+    fun setMatchTransformed(enabled: Boolean) {}
     fun startScan() {}
 }
 
@@ -143,6 +146,10 @@ class ScanViewModel(application: Application) :
         _state.update { it.copy(scanVideos = enabled).withMatchCount() }
     }
 
+    override fun setMatchTransformed(enabled: Boolean) {
+        _state.update { it.copy(matchTransformed = enabled) }
+    }
+
     private fun UiState.withIndex(index: FolderIndex): UiState = copy(
         folders = index,
         currentPath = currentPath?.takeIf { index.byPath.containsKey(it) } ?: index.root?.path,
@@ -165,7 +172,8 @@ class ScanViewModel(application: Application) :
     // region Scan
 
     override fun startScan() {
-        val targets = matchingItems(_state.value)
+        val current = _state.value
+        val targets = matchingItems(current)
         if (targets.size < 2 || scanJob?.isActive == true) return
         val finder = DuplicateFinder(resolver, MediaPermissions.canReadOriginals(getApplication()))
         _state.update {
@@ -179,7 +187,7 @@ class ScanViewModel(application: Application) :
         }
         scanJob = viewModelScope.launch {
             val groups = withContext(Dispatchers.IO) {
-                finder.find(targets) { progress -> _state.update { it.copy(progress = progress) } }
+                finder.find(targets, current.matchTransformed) { progress -> _state.update { it.copy(progress = progress) } }
             }
             _state.update { it.copy(screen = Screen.RESULTS, groups = groups, progress = null) }
         }

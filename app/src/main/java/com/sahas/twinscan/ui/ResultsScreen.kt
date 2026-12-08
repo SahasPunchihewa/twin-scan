@@ -131,7 +131,7 @@ fun ResultsScreen(
                 ) {
                     item(key = "summary") { SummaryCard(state, context) }
                     item(key = "quick") { QuickSelect(state, viewModel) }
-                    items(state.groups, key = { it.hash }) { group ->
+                    items(state.groups, key = { it.key }) { group ->
                         GroupCard(
                             group = group,
                             selected = state.selectedForDelete,
@@ -268,9 +268,14 @@ private fun GroupCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("${group.items.size} identical copies", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "${formatSize(context, group.size)} each",
+                        if (group.transformed) "${group.items.size} copies, rotated or flipped"
+                        else "${group.items.size} identical copies",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        if (group.sameSize) "${formatSize(context, group.items[0].size)} each"
+                        else "${formatSize(context, group.items.sumOf { it.size })} in total",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -255,6 +255,9 @@ private fun ScanOptions(state: UiState, viewModel: PickerActions) {
         OptionChip("Include subfolders", R.drawable.ic_folder, state.includeSubfolders) {
             viewModel.setIncludeSubfolders(!state.includeSubfolders)
         }
+        OptionChip("Rotated & flipped", R.drawable.ic_flip, state.matchTransformed) {
+            viewModel.setMatchTransformed(!state.matchTransformed)
+        }
     }
 }
 

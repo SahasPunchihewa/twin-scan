@@ -25,12 +25,19 @@ class MediaRepository(context: Context) {
             video -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         }
+        // Videos have a duration; photos have an orientation. Neither column exists in the
+        // other table on older Android versions.
+        val extraColumn =
+            if (video) MediaStore.Video.VideoColumns.DURATION else MediaStore.Images.ImageColumns.ORIENTATION
         val projection = arrayOf(
             MediaStore.MediaColumns._ID,
             MediaStore.MediaColumns.DATA,
             MediaStore.MediaColumns.DISPLAY_NAME,
             MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.WIDTH,
+            MediaStore.MediaColumns.HEIGHT,
+            extraColumn,
         )
 
         val result = ArrayList<MediaItem>()
@@ -41,11 +48,15 @@ class MediaRepository(context: Context) {
                 val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
                 val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
                 val dateCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+                val widthCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+                val heightCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+                val extraCol = cursor.getColumnIndexOrThrow(extraColumn)
                 while (cursor.moveToNext()) {
                     val path = cursor.getString(dataCol) ?: continue
                     val size = cursor.getLong(sizeCol)
                     if (size <= 0) continue
                     val id = cursor.getLong(idCol)
+                    val extra = cursor.getLong(extraCol)
                     result += MediaItem(
                         id = id,
                         uri = ContentUris.withAppendedId(collection, id),
@@ -54,6 +65,10 @@ class MediaRepository(context: Context) {
                         size = size,
                         dateModified = cursor.getLong(dateCol),
                         isVideo = video,
+                        width = cursor.getInt(widthCol),
+                        height = cursor.getInt(heightCol),
+                        durationMs = if (video) extra else 0,
+                        orientation = if (video) 0 else extra.toInt(),
                     )
                 }
             }

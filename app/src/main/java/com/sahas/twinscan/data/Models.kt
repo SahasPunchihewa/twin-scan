@@ -11,18 +11,31 @@ data class MediaItem(
     /** Seconds since epoch, as stored by MediaStore. */
     val dateModified: Long,
     val isVideo: Boolean,
+    /** Pixel size from the MediaStore index; 0 when unknown. */
+    val width: Int = 0,
+    val height: Int = 0,
+    /** Videos only; 0 when unknown. */
+    val durationMs: Long = 0,
+    /** Rotation in degrees recorded in the file's metadata (images only). */
+    val orientation: Int = 0,
 ) {
     /** Absolute path of the containing directory, without a trailing slash. */
     val dir: String = path.substringBeforeLast('/', "")
 }
 
-/** A set of files whose contents are byte-for-byte identical. */
+/**
+ * A set of copies of the same photo or video. Normally they are byte-for-byte identical; when
+ * [transformed] is true, at least one copy is a rotated or mirrored version of the others.
+ */
 data class DuplicateGroup(
-    val hash: String,
-    val size: Long,
+    val key: String,
     val items: List<MediaItem>,
+    val transformed: Boolean = false,
 ) {
-    val wastedBytes: Long get() = size * (items.size - 1)
+    /** Space freed by keeping only the largest copy. */
+    val wastedBytes: Long get() = items.sumOf { it.size } - (items.maxOfOrNull { it.size } ?: 0)
+
+    val sameSize: Boolean get() = items.all { it.size == items[0].size }
 }
 
 data class ScanProgress(
@@ -31,8 +44,13 @@ data class ScanProgress(
     val done: Int,
     val total: Int,
     val currentName: String = "",
+    /** 2 for exact matching only, 4 when also looking for rotated and flipped copies. */
+    val totalSteps: Int = 2,
+    /** What [done] and [total] count. */
+    val unit: String = "file",
 ) {
-    enum class Stage { QUICK_CHECK, FULL_CHECK }
+    /** In the order they run; the step number is the ordinal plus one. */
+    enum class Stage { QUICK_CHECK, FULL_CHECK, VISUAL_CHECK, VISUAL_CONFIRM }
 }
 
 class FolderNode(

@@ -204,7 +204,6 @@ private fun ScanningScreen(progress: ScanProgress?, fileCount: Int, onCancel: ()
         targetValue = progress?.fraction?.coerceIn(0f, 1f) ?: 0f,
         label = "scanProgress",
     )
-    val step = if (progress?.stage == ScanProgress.Stage.FULL_CHECK) 2 else 1
 
     Scaffold { padding ->
         Column(
@@ -232,7 +231,7 @@ private fun ScanningScreen(progress: ScanProgress?, fileCount: Int, onCancel: ()
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.displaySmall)
                         Text(
-                            "Step $step of 2",
+                            "Step ${progress.stage.ordinal + 1} of ${progress.totalSteps}",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -244,6 +243,8 @@ private fun ScanningScreen(progress: ScanProgress?, fileCount: Int, onCancel: ()
                 text = when (progress?.stage) {
                     ScanProgress.Stage.QUICK_CHECK -> "Finding likely matches"
                     ScanProgress.Stage.FULL_CHECK -> "Confirming exact duplicates"
+                    ScanProgress.Stage.VISUAL_CHECK -> "Looking for rotated and flipped copies"
+                    ScanProgress.Stage.VISUAL_CONFIRM -> "Confirming rotated and flipped copies"
                     null -> "Getting ready"
                 },
                 style = MaterialTheme.typography.headlineSmall,
@@ -252,7 +253,7 @@ private fun ScanningScreen(progress: ScanProgress?, fileCount: Int, onCancel: ()
             Spacer(Modifier.height(8.dp))
             Text(
                 text = if (progress == null) "Comparing ${plural(fileCount, "file")}"
-                else "${formatCount(progress.done)} of ${plural(progress.total, "file")} checked",
+                else "${formatCount(progress.done)} of ${plural(progress.total, progress.unit)} checked",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
